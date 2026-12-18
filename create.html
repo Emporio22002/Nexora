@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create · NEXORA</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #ffffff;
+      background: radial-gradient(circle at 50% 0%, #2a1650 0%, #0a0a12 55%, #000000 100%);
+      min-height: 100vh;
+    }
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+    }
+    .logo {
+      font-size: 1.3rem;
+      font-weight: bold;
+      letter-spacing: 0.25em;
+      text-decoration: none;
+      background: linear-gradient(90deg, #a855f7, #3b82f6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .back {
+      color: #9ec5ff;
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+    main {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 20px 24px 60px;
+    }
+    h1 { font-size: 1.8rem; margin-bottom: 8px; }
+    .sub { color: #b8b8c8; margin-bottom: 24px; line-height: 1.5; }
+    .demo-note {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #1c1530;
+      border: 1px solid #5b3fa0;
+      color: #c4a1ff;
+      font-size: 0.85rem;
+      margin-bottom: 24px;
+    }
+    textarea {
+      width: 100%;
+      height: 130px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid #2a2a40;
+      background: #14141f;
+      color: #ffffff;
+      font-size: 1rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: #a855f7; }
+    .label { margin: 18px 0 8px; color: #c4a1ff; font-size: 0.9rem; }
+    .options { display: flex; gap: 10px; flex-wrap: wrap; }
+    .opt {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #2a2a40;
+      background: #14141f;
+      color: #b8b8c8;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .opt.active { border-color: #a855f7; color: #ffffff; background: #231845; }
+    .btn-main {
+      margin-top: 24px;
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #a855f7, #3b82f6);
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .btn-second {
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid #3b82f6;
+      background: transparent;
+      color: #9ec5ff;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .assistant {
+      display: none;
+      margin-top: 28px;
+      padding: 20px;
+      border-radius: 16px;
+      background: #14141f;
+      border: 1px solid #2a2a40;
+    }
+    .assistant h3 { color: #c4a1ff; margin-bottom: 10px; }
+    .assistant p { color: #b8b8c8; line-height: 1.5; margin-bottom: 12px; }
+    .improved {
+      padding: 12px;
+      border-radius: 10px;
+      background: #0d0d16;
+      border: 1px dashed #3b82f6;
+      color: #ffffff;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .result {
+      display: none;
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #1c1530;
+      color: #c4a1ff;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a class="logo" href="index.html">NEXORA</a>
+    <a class="back" href="index.html">← Home</a>
+  </nav>
+
+  <main>
+    <h1>Create</h1>
+    <p class="sub">Describe what you want to create. The assistant will clarify your idea before any credits are used.</p>
+
+    <div class="demo-note">Demo mode: the assistant's answers are simulated. Nothing is generated yet.</div>
+
+    <textarea id="idea" placeholder="Example: a cinematic video of an astronaut walking alone through a destroyed futuristic city at sunset"></textarea>
+
+    <div class="label">Type</div>
+    <div class="options" id="types">
+      <div class="opt active" data-value="image">Image</div>
+      <div class="opt" data-value="video">Video</div>
+    </div>
+
+    <button class="btn-main" id="askBtn">Ask NEXORA Assistant</button>
+
+    <div class="assistant" id="assistant">
+      <h3>Is this what you meant?</h3>
+      <p id="understood"></p>
+      <div class="improved" id="improved"></div>
+      <div class="actions">
+        <button class="btn-main" id="confirmBtn" style="margin-top:0;width:auto;padding:12px 24px;">Yes, generate</button>
+        <button class="btn-second" id="editBtn">Let me edit</button>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+  </main>
+
+  <script>
+    var types = document.querySelectorAll('.opt');
+    var selected = 'image';
+    types.forEach(function (el) {
+      el.addEventListener('click', function () {
+        types.forEach(function (t) { t.classList.remove('active'); });
+        el.classList.add('active');
+        selected = el.getAttribute('data-value');
+      });
+    });
+
+    var idea = document.getElementById('idea');
+    var assistant = document.getElementById('assistant');
+    var understood = document.getElementById('understood');
+    var improved = document.getElementById('improved');
+    var result = document.getElementById('result');
+
+    document.getElementById('askBtn').addEventListener('click', function () {
+      var text = idea.value.trim();
+      if (text.length < 5) {
+        alert('Please describe your idea first.');
+        return;
+      }
+      var kind = selected === 'video' ? 'video' : 'image';
+      understood.textContent = 'I understood that you want to create a ' + kind + ' based on this idea: "' + text + '".';
+      improved.textContent = 'Improved prompt (demo): ' + text + ', highly detailed, professional lighting, cinematic composition, sharp focus, 4K quality.';
+      result.style.display = 'none';
+      assistant.style.display = 'block';
+      assistant.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('confirmBtn').addEventListener('click', function () {
+      result.textContent = 'Demo only: no real AI is connected yet, so nothing was generated and no credits were used. Real generation comes in a later step.';
+      result.style.display = 'block';
+    });
+
+    document.getElementById('editBtn').addEventListener('click', function () {
+      assistant.style.display = 'none';
+      idea.focus();
+    });
+  </script>
+</body>
+</html>
