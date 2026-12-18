@@ -7,43 +7,139 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
       font-family: Arial, Helvetica, sans-serif;
       color: #ffffff;
-      background: radial-gradient(circle at 50% 30%, #2a1650 0%, #0a0a12 60%, #000000 100%);
+      background: radial-gradient(circle at 50% 0%, #2a1650 0%, #0a0a12 55%, #000000 100%);
+      min-height: 100vh;
     }
-    h1 {
-      font-size: 3rem;
-      letter-spacing: 0.3em;
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+    }
+    .logo {
+      font-size: 1.3rem;
+      font-weight: bold;
+      letter-spacing: 0.25em;
       background: linear-gradient(90deg, #a855f7, #3b82f6);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
-    p {
-      margin-top: 16px;
-      font-size: 1.1rem;
-      color: #b8b8c8;
-    }
-    .badge {
-      margin-top: 32px;
-      padding: 10px 22px;
+    .nav-btn {
+      padding: 8px 18px;
       border: 1px solid #3b82f6;
       border-radius: 999px;
       color: #9ec5ff;
       font-size: 0.9rem;
     }
+    .hero {
+      text-align: center;
+      padding: 80px 24px 60px;
+    }
+    .hero h1 {
+      font-size: 2.4rem;
+      line-height: 1.2;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, #a855f7, #3b82f6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p {
+      margin-top: 18px;
+      font-size: 1.1rem;
+      color: #b8b8c8;
+    }
+    .buttons {
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+    .btn-main {
+      width: 220px;
+      padding: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #a855f7, #3b82f6);
+      font-weight: bold;
+    }
+    .btn-second {
+      width: 220px;
+      padding: 14px;
+      border-radius: 999px;
+      border: 1px solid #3b82f6;
+      color: #9ec5ff;
+    }
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 0 24px 60px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .card {
+      padding: 24px;
+      border-radius: 16px;
+      background: #14141f;
+      border: 1px solid #2a2a40;
+    }
+    .card h3 {
+      margin-bottom: 8px;
+      color: #c4a1ff;
+    }
+    .card p {
+      color: #b8b8c8;
+      line-height: 1.5;
+    }
+    footer {
+      text-align: center;
+      padding: 24px;
+      color: #70708a;
+      font-size: 0.85rem;
+    }
+    @media (min-width: 700px) {
+      .hero h1 { font-size: 3.6rem; }
+      .cards { flex-direction: row; }
+      .card { flex: 1; }
+      .buttons { flex-direction: row; justify-content: center; }
+    }
   </style>
 </head>
 <body>
-  <h1>NEXORA</h1>
-  <p>Your imagination. Our intelligence.</p>
-  <div class="badge">Coming soon</div>
+  <nav>
+    <div class="logo">NEXORA</div>
+    <div class="nav-btn">Sign in</div>
+  </nav>
+
+  <section class="hero">
+    <h1>Your imagination.<br><span>Our intelligence.</span></h1>
+    <p>Create professional images and videos with an AI that understands your idea before you generate.</p>
+    <div class="buttons">
+      <div class="btn-main">Start creating</div>
+      <div class="btn-second">Coming soon</div>
+    </div>
+  </section>
+
+  <section class="cards">
+    <div class="card">
+      <h3>Smart Assistant</h3>
+      <p>Describe your idea. NEXORA clarifies it and asks you to confirm before using any credits.</p>
+    </div>
+    <div class="card">
+      <h3>AI Images</h3>
+      <p>Photorealistic, cinematic, 3D, anime and more, made for social media and ads.</p>
+    </div>
+    <div class="card">
+      <h3>AI Videos</h3>
+      <p>Short videos from text or images. Coming later.</p>
+    </div>
+  </section>
+
+  <footer>© 2026 NEXORA</footer>
 </body>
 </html>
