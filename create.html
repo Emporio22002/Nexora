@@ -98,6 +98,7 @@
       font-size: 0.95rem;
       cursor: pointer;
     }
+    .btn-second:disabled { opacity: 0.6; cursor: wait; }
     .assistant {
       display: none;
       margin-top: 28px;
@@ -116,8 +117,11 @@
       border: 1px solid #a8742a;
       color: #ffd79a;
       line-height: 1.5;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
+    .answer-box { display: none; margin-bottom: 16px; }
+    .answer-box textarea { height: 70px; }
+    .answer-box .btn-second { margin-top: 10px; }
     .small-label { color: #8a8aa5; font-size: 0.8rem; margin-bottom: 6px; }
     .improved {
       padding: 12px;
@@ -189,6 +193,11 @@
       <h3>Is this what you meant?</h3>
       <p id="understood"></p>
       <div class="question" id="question"></div>
+      <div class="answer-box" id="answerBox">
+        <div class="small-label">Your answer</div>
+        <textarea id="answerInput" placeholder="Type your answer here, in any language"></textarea>
+        <button class="btn-second" id="answerBtn">Update prompt</button>
+      </div>
       <div class="small-label">Improved prompt (in English, for the AI generator)</div>
       <div class="improved" id="improved"></div>
       <div class="actions">
@@ -203,11 +212,15 @@
   <script>
     var selectedType = 'image';
     var selectedMode = 'guided';
+    var lastQuestion = '';
 
     var idea = document.getElementById('idea');
     var assistant = document.getElementById('assistant');
     var understood = document.getElementById('understood');
     var questionBox = document.getElementById('question');
+    var answerBox = document.getElementById('answerBox');
+    var answerInput = document.getElementById('answerInput');
+    var answerBtn = document.getElementById('answerBtn');
     var improved = document.getElementById('improved');
     var result = document.getElementById('result');
     var errorBox = document.getElementById('error');
@@ -256,7 +269,24 @@
       errorBox.style.display = 'block';
     }
 
-    askBtn.addEventListener('click', async function () {
+    function renderAssistant(data) {
+      understood.textContent = data.understood || '';
+      lastQuestion = data.question || '';
+      if (lastQuestion) {
+        questionBox.textContent = lastQuestion;
+        questionBox.style.display = 'block';
+        answerBox.style.display = 'block';
+        answerInput.value = '';
+      } else {
+        questionBox.style.display = 'none';
+        answerBox.style.display = 'none';
+      }
+      improved.textContent = data.final_prompt_en || '';
+      assistant.style.display = 'block';
+      assistant.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function callAssistant(extra, button, idleLabel) {
       var text = idea.value.trim();
       errorBox.style.display = 'none';
       result.style.display = 'none';
@@ -265,41 +295,51 @@
         return;
       }
 
-      askBtn.disabled = true;
-      askBtn.textContent = 'The assistant is thinking...';
+      button.disabled = true;
+      button.textContent = 'The assistant is thinking...';
 
       try {
+        var payload = { idea: text, type: selectedType };
+        if (extra) {
+          payload.question = extra.question;
+          payload.answer = extra.answer;
+        }
+
         var response = await fetch('/api/assistant', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idea: text, type: selectedType })
+          body: JSON.stringify(payload)
         });
 
         var data = null;
         try { data = await response.json(); } catch (e) { data = null; }
 
         if (!response.ok || !data) {
-       var msg = (data && data.error) ? data.error + (data.detail ? ' [' + data.detail + ']' : '') : 'Something went wrong. Please try again.';
+          var msg = (data && data.error) ? data.error : 'Something went wrong. Please try again.';
           showError(msg);
-          assistant.style.display = 'none';
+          if (!extra) { assistant.style.display = 'none'; }
         } else {
-          understood.textContent = data.understood || '';
-          if (data.question) {
-            questionBox.textContent = data.question;
-            questionBox.style.display = 'block';
-          } else {
-            questionBox.style.display = 'none';
-          }
-          improved.textContent = data.final_prompt_en || '';
-          assistant.style.display = 'block';
-          assistant.scrollIntoView({ behavior: 'smooth' });
+          renderAssistant(data);
         }
       } catch (err) {
         showError('Could not reach the assistant. Check your connection and try again.');
       }
 
-      askBtn.disabled = false;
-      askBtn.textContent = 'Ask NEXORA Assistant';
+      button.disabled = false;
+      button.textContent = idleLabel;
+    }
+
+    askBtn.addEventListener('click', function () {
+      callAssistant(null, askBtn, 'Ask NEXORA Assistant');
+    });
+
+    answerBtn.addEventListener('click', function () {
+      var answer = answerInput.value.trim();
+      if (answer.length < 2) {
+        alert('Please type your answer first.');
+        return;
+      }
+      callAssistant({ question: lastQuestion, answer: answer }, answerBtn, 'Update prompt');
     });
 
     generateBtn.addEventListener('click', function () {
@@ -316,6 +356,7 @@
     document.getElementById('editBtn').addEventListener('click', function () {
       assistant.style.display = 'none';
       result.style.display = 'none';
+      errorBox.style.display = 'none';
       idea.focus();
     });
   </script>
