@@ -279,7 +279,7 @@
         try { data = await response.json(); } catch (e) { data = null; }
 
         if (!response.ok || !data) {
-          var msg = (data && data.error) ? data.error : 'Something went wrong. Please try again.';
+       var msg = (data && data.error) ? data.error + (data.detail ? ' [' + data.detail + ']' : '') : 'Something went wrong. Please try again.';
           showError(msg);
           assistant.style.display = 'none';
         } else {
