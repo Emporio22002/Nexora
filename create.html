@@ -47,6 +47,7 @@
       border: 1px solid #5b3fa0;
       color: #c4a1ff;
       font-size: 0.85rem;
+      line-height: 1.4;
       margin-bottom: 24px;
     }
     textarea {
@@ -87,6 +88,7 @@
       font-size: 1rem;
       cursor: pointer;
     }
+    .btn-main:disabled { opacity: 0.6; cursor: wait; }
     .btn-second {
       padding: 12px 20px;
       border-radius: 999px;
@@ -106,6 +108,17 @@
     }
     .assistant h3 { color: #c4a1ff; margin-bottom: 10px; }
     .assistant p { color: #b8b8c8; line-height: 1.5; margin-bottom: 12px; }
+    .question {
+      display: none;
+      padding: 12px;
+      border-radius: 10px;
+      background: #2a1d10;
+      border: 1px solid #a8742a;
+      color: #ffd79a;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    .small-label { color: #8a8aa5; font-size: 0.8rem; margin-bottom: 6px; }
     .improved {
       padding: 12px;
       border-radius: 10px;
@@ -126,6 +139,17 @@
       font-size: 0.9rem;
       line-height: 1.5;
     }
+    .error {
+      display: none;
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #2a1010;
+      border: 1px solid #a83a3a;
+      color: #ffb3b3;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -136,9 +160,9 @@
 
   <main>
     <h1>Create</h1>
-    <p class="sub">Describe what you want to create. Choose whether you want the assistant to help you first.</p>
+    <p class="sub">Describe what you want to create in any language. Choose whether you want the assistant to help you first.</p>
 
-    <div class="demo-note">Demo mode: the assistant's answers are simulated. Nothing is generated yet.</div>
+    <div class="demo-note">The assistant is powered by a real AI (Gemini). Generation itself is still a demo: nothing is created yet and no credits are used.</div>
 
     <div class="label" style="margin-top:0;">Mode</div>
     <div class="options" id="modes">
@@ -159,9 +183,13 @@
     <button class="btn-main" id="askBtn">Ask NEXORA Assistant</button>
     <button class="btn-main" id="generateBtn" style="display:none;">Generate</button>
 
+    <div class="error" id="error"></div>
+
     <div class="assistant" id="assistant">
       <h3>Is this what you meant?</h3>
       <p id="understood"></p>
+      <div class="question" id="question"></div>
+      <div class="small-label">Improved prompt (in English, for the AI generator)</div>
       <div class="improved" id="improved"></div>
       <div class="actions">
         <button class="btn-main" id="confirmBtn" style="margin-top:0;width:auto;padding:12px 24px;">Yes, generate</button>
@@ -179,8 +207,10 @@
     var idea = document.getElementById('idea');
     var assistant = document.getElementById('assistant');
     var understood = document.getElementById('understood');
+    var questionBox = document.getElementById('question');
     var improved = document.getElementById('improved');
     var result = document.getElementById('result');
+    var errorBox = document.getElementById('error');
     var askBtn = document.getElementById('askBtn');
     var generateBtn = document.getElementById('generateBtn');
     var modeHint = document.getElementById('modeHint');
@@ -202,6 +232,7 @@
         selectedMode = el.getAttribute('data-value');
         assistant.style.display = 'none';
         result.style.display = 'none';
+        errorBox.style.display = 'none';
         if (selectedMode === 'guided') {
           askBtn.style.display = 'block';
           generateBtn.style.display = 'none';
@@ -215,23 +246,60 @@
     });
 
     function showDemoResult() {
-      result.textContent = 'Demo only: no real AI is connected yet, so nothing was generated and no credits were used. Real generation comes in a later step.';
+      result.textContent = 'Demo only: no image or video AI is connected yet, so nothing was generated and no credits were used. Real generation comes in a later step.';
       result.style.display = 'block';
       result.scrollIntoView({ behavior: 'smooth' });
     }
 
-    askBtn.addEventListener('click', function () {
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.style.display = 'block';
+    }
+
+    askBtn.addEventListener('click', async function () {
       var text = idea.value.trim();
+      errorBox.style.display = 'none';
+      result.style.display = 'none';
       if (text.length < 5) {
         alert('Please describe your idea first.');
         return;
       }
-      var kind = selectedType === 'video' ? 'video' : 'image';
-      understood.textContent = 'I understood that you want to create ' + (kind === 'image' ? 'an image' : 'a video') + ' based on this idea: "' + text + '".';
-      improved.textContent = 'Improved prompt (demo): ' + text + ', highly detailed, professional lighting, cinematic composition, sharp focus, 4K quality.';
-      result.style.display = 'none';
-      assistant.style.display = 'block';
-      assistant.scrollIntoView({ behavior: 'smooth' });
+
+      askBtn.disabled = true;
+      askBtn.textContent = 'The assistant is thinking...';
+
+      try {
+        var response = await fetch('/api/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idea: text, type: selectedType })
+        });
+
+        var data = null;
+        try { data = await response.json(); } catch (e) { data = null; }
+
+        if (!response.ok || !data) {
+          var msg = (data && data.error) ? data.error : 'Something went wrong. Please try again.';
+          showError(msg);
+          assistant.style.display = 'none';
+        } else {
+          understood.textContent = data.understood || '';
+          if (data.question) {
+            questionBox.textContent = data.question;
+            questionBox.style.display = 'block';
+          } else {
+            questionBox.style.display = 'none';
+          }
+          improved.textContent = data.final_prompt_en || '';
+          assistant.style.display = 'block';
+          assistant.scrollIntoView({ behavior: 'smooth' });
+        }
+      } catch (err) {
+        showError('Could not reach the assistant. Check your connection and try again.');
+      }
+
+      askBtn.disabled = false;
+      askBtn.textContent = 'Ask NEXORA Assistant';
     });
 
     generateBtn.addEventListener('click', function () {
