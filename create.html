@@ -74,6 +74,7 @@
       cursor: pointer;
     }
     .opt.active { border-color: #a855f7; color: #ffffff; background: #231845; }
+    .mode-hint { margin-top: 8px; color: #8a8aa5; font-size: 0.85rem; line-height: 1.4; }
     .btn-main {
       margin-top: 24px;
       width: 100%;
@@ -135,10 +136,18 @@
 
   <main>
     <h1>Create</h1>
-    <p class="sub">Describe what you want to create. The assistant will clarify your idea before any credits are used.</p>
+    <p class="sub">Describe what you want to create. Choose whether you want the assistant to help you first.</p>
 
     <div class="demo-note">Demo mode: the assistant's answers are simulated. Nothing is generated yet.</div>
 
+    <div class="label" style="margin-top:0;">Mode</div>
+    <div class="options" id="modes">
+      <div class="opt active" data-value="guided">Guided</div>
+      <div class="opt" data-value="quick">Quick</div>
+    </div>
+    <p class="mode-hint" id="modeHint">Guided: the assistant clarifies your idea and asks you to confirm before generating.</p>
+
+    <div class="label">Your idea</div>
     <textarea id="idea" placeholder="Example: a cinematic video of an astronaut walking alone through a destroyed futuristic city at sunset"></textarea>
 
     <div class="label">Type</div>
@@ -148,6 +157,7 @@
     </div>
 
     <button class="btn-main" id="askBtn">Ask NEXORA Assistant</button>
+    <button class="btn-main" id="generateBtn" style="display:none;">Generate</button>
 
     <div class="assistant" id="assistant">
       <h3>Is this what you meant?</h3>
@@ -157,48 +167,87 @@
         <button class="btn-main" id="confirmBtn" style="margin-top:0;width:auto;padding:12px 24px;">Yes, generate</button>
         <button class="btn-second" id="editBtn">Let me edit</button>
       </div>
-      <div class="result" id="result"></div>
     </div>
+
+    <div class="result" id="result"></div>
   </main>
 
   <script>
-    var types = document.querySelectorAll('.opt');
-    var selected = 'image';
-    types.forEach(function (el) {
-      el.addEventListener('click', function () {
-        types.forEach(function (t) { t.classList.remove('active'); });
-        el.classList.add('active');
-        selected = el.getAttribute('data-value');
-      });
-    });
+    var selectedType = 'image';
+    var selectedMode = 'guided';
 
     var idea = document.getElementById('idea');
     var assistant = document.getElementById('assistant');
     var understood = document.getElementById('understood');
     var improved = document.getElementById('improved');
     var result = document.getElementById('result');
+    var askBtn = document.getElementById('askBtn');
+    var generateBtn = document.getElementById('generateBtn');
+    var modeHint = document.getElementById('modeHint');
 
-    document.getElementById('askBtn').addEventListener('click', function () {
+    var typeOpts = document.querySelectorAll('#types .opt');
+    typeOpts.forEach(function (el) {
+      el.addEventListener('click', function () {
+        typeOpts.forEach(function (t) { t.classList.remove('active'); });
+        el.classList.add('active');
+        selectedType = el.getAttribute('data-value');
+      });
+    });
+
+    var modeOpts = document.querySelectorAll('#modes .opt');
+    modeOpts.forEach(function (el) {
+      el.addEventListener('click', function () {
+        modeOpts.forEach(function (m) { m.classList.remove('active'); });
+        el.classList.add('active');
+        selectedMode = el.getAttribute('data-value');
+        assistant.style.display = 'none';
+        result.style.display = 'none';
+        if (selectedMode === 'guided') {
+          askBtn.style.display = 'block';
+          generateBtn.style.display = 'none';
+          modeHint.textContent = 'Guided: the assistant clarifies your idea and asks you to confirm before generating.';
+        } else {
+          askBtn.style.display = 'none';
+          generateBtn.style.display = 'block';
+          modeHint.textContent = 'Quick: no assistant. Your prompt goes straight to generation.';
+        }
+      });
+    });
+
+    function showDemoResult() {
+      result.textContent = 'Demo only: no real AI is connected yet, so nothing was generated and no credits were used. Real generation comes in a later step.';
+      result.style.display = 'block';
+      result.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    askBtn.addEventListener('click', function () {
       var text = idea.value.trim();
       if (text.length < 5) {
         alert('Please describe your idea first.');
         return;
       }
-      var kind = selected === 'video' ? 'video' : 'image';
-      understood.textContent = 'I understood that you want to create a ' + kind + ' based on this idea: "' + text + '".';
+      var kind = selectedType === 'video' ? 'video' : 'image';
+      understood.textContent = 'I understood that you want to create ' + (kind === 'image' ? 'an image' : 'a video') + ' based on this idea: "' + text + '".';
       improved.textContent = 'Improved prompt (demo): ' + text + ', highly detailed, professional lighting, cinematic composition, sharp focus, 4K quality.';
       result.style.display = 'none';
       assistant.style.display = 'block';
       assistant.scrollIntoView({ behavior: 'smooth' });
     });
 
-    document.getElementById('confirmBtn').addEventListener('click', function () {
-      result.textContent = 'Demo only: no real AI is connected yet, so nothing was generated and no credits were used. Real generation comes in a later step.';
-      result.style.display = 'block';
+    generateBtn.addEventListener('click', function () {
+      var text = idea.value.trim();
+      if (text.length < 5) {
+        alert('Please describe your idea first.');
+        return;
+      }
+      showDemoResult();
     });
+
+    document.getElementById('confirmBtn').addEventListener('click', showDemoResult);
 
     document.getElementById('editBtn').addEventListener('click', function () {
       assistant.style.display = 'none';
+      result.style.display = 'none';
       idea.focus();
     });
   </script>
