@@ -143,6 +143,21 @@
       font-size: 0.9rem;
       line-height: 1.5;
     }
+    .image-box {
+      display: none;
+      margin-top: 24px;
+      padding: 14px;
+      border-radius: 16px;
+      background: #14141f;
+      border: 1px solid #2a2a40;
+    }
+    .image-box img {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      display: block;
+    }
+    .image-note { margin-top: 10px; color: #8a8aa5; font-size: 0.8rem; line-height: 1.4; }
     .error {
       display: none;
       margin-top: 16px;
@@ -166,7 +181,7 @@
     <h1>Create</h1>
     <p class="sub">Describe what you want to create in any language. Choose whether you want the assistant to help you first.</p>
 
-    <div class="demo-note">The assistant is powered by a real AI (Gemini). Generation itself is still a demo: nothing is created yet and no credits are used.</div>
+    <div class="demo-note">The assistant (Gemini) and image generation (FLUX) are real AI. Video is still a demo: nothing is created for video yet. Credits are not active yet.</div>
 
     <div class="label" style="margin-top:0;">Mode</div>
     <div class="options" id="modes">
@@ -176,7 +191,7 @@
     <p class="mode-hint" id="modeHint">Guided: the assistant clarifies your idea and asks you to confirm before generating.</p>
 
     <div class="label">Your idea</div>
-    <textarea id="idea" placeholder="Example: a cinematic video of an astronaut walking alone through a destroyed futuristic city at sunset"></textarea>
+    <textarea id="idea" placeholder="Example: a cinematic image of an astronaut walking alone through a destroyed futuristic city at sunset"></textarea>
 
     <div class="label">Type</div>
     <div class="options" id="types">
@@ -207,6 +222,11 @@
     </div>
 
     <div class="result" id="result"></div>
+
+    <div class="image-box" id="imageBox">
+      <img id="generatedImage" alt="Generated image">
+      <p class="image-note">Press and hold the image to save it. Image generation uses a free AI model, so results can vary and there is a daily limit.</p>
+    </div>
   </main>
 
   <script>
@@ -226,7 +246,16 @@
     var errorBox = document.getElementById('error');
     var askBtn = document.getElementById('askBtn');
     var generateBtn = document.getElementById('generateBtn');
+    var confirmBtn = document.getElementById('confirmBtn');
     var modeHint = document.getElementById('modeHint');
+    var imageBox = document.getElementById('imageBox');
+    var generatedImage = document.getElementById('generatedImage');
+
+    function clearOutputs() {
+      result.style.display = 'none';
+      errorBox.style.display = 'none';
+      imageBox.style.display = 'none';
+    }
 
     var typeOpts = document.querySelectorAll('#types .opt');
     typeOpts.forEach(function (el) {
@@ -244,8 +273,7 @@
         el.classList.add('active');
         selectedMode = el.getAttribute('data-value');
         assistant.style.display = 'none';
-        result.style.display = 'none';
-        errorBox.style.display = 'none';
+        clearOutputs();
         if (selectedMode === 'guided') {
           askBtn.style.display = 'block';
           generateBtn.style.display = 'none';
@@ -253,13 +281,13 @@
         } else {
           askBtn.style.display = 'none';
           generateBtn.style.display = 'block';
-          modeHint.textContent = 'Quick: no assistant. Your prompt goes straight to generation.';
+          modeHint.textContent = 'Quick: no assistant. Your prompt goes straight to generation. The image AI works best with English prompts.';
         }
       });
     });
 
-    function showDemoResult() {
-      result.textContent = 'Demo only: no image or video AI is connected yet, so nothing was generated and no credits were used. Real generation comes in a later step.';
+    function showVideoDemo() {
+      result.textContent = 'Demo only: video generation is not connected yet, so nothing was generated and no credits were used. Video comes in a later step.';
       result.style.display = 'block';
       result.scrollIntoView({ behavior: 'smooth' });
     }
@@ -267,6 +295,38 @@
     function showError(message) {
       errorBox.textContent = message;
       errorBox.style.display = 'block';
+    }
+
+    async function generateImage(prompt, button, idleLabel) {
+      clearOutputs();
+      button.disabled = true;
+      button.textContent = 'Generating... this can take up to 30 seconds';
+
+      try {
+        var response = await fetch('/api/image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: prompt })
+        });
+
+        var data = null;
+        try { data = await response.json(); } catch (e) { data = null; }
+
+        if (!response.ok || !data || !data.image) {
+          var msg = (data && data.error) ? data.error : 'Image generation failed. Please try again.';
+          if (data && data.detail) { msg += ' [' + data.detail + ']'; }
+          showError(msg);
+        } else {
+          generatedImage.src = data.image;
+          imageBox.style.display = 'block';
+          imageBox.scrollIntoView({ behavior: 'smooth' });
+        }
+      } catch (err) {
+        showError('Could not reach the image generator. Check your connection and try again.');
+      }
+
+      button.disabled = false;
+      button.textContent = idleLabel;
     }
 
     function renderAssistant(data) {
@@ -288,8 +348,7 @@
 
     async function callAssistant(extra, button, idleLabel) {
       var text = idea.value.trim();
-      errorBox.style.display = 'none';
-      result.style.display = 'none';
+      clearOutputs();
       if (text.length < 5) {
         alert('Please describe your idea first.');
         return;
@@ -348,15 +407,31 @@
         alert('Please describe your idea first.');
         return;
       }
-      showDemoResult();
+      if (selectedType === 'video') {
+        clearOutputs();
+        showVideoDemo();
+        return;
+      }
+      generateImage(text, generateBtn, 'Generate');
     });
 
-    document.getElementById('confirmBtn').addEventListener('click', showDemoResult);
+    confirmBtn.addEventListener('click', function () {
+      var prompt = improved.textContent.trim();
+      if (selectedType === 'video') {
+        clearOutputs();
+        showVideoDemo();
+        return;
+      }
+      if (prompt.length < 5) {
+        alert('There is no prompt to generate from yet.');
+        return;
+      }
+      generateImage(prompt, confirmBtn, 'Yes, generate');
+    });
 
     document.getElementById('editBtn').addEventListener('click', function () {
       assistant.style.display = 'none';
-      result.style.display = 'none';
-      errorBox.style.display = 'none';
+      clearOutputs();
       idea.focus();
     });
   </script>
